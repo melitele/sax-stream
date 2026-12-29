@@ -1,1 +1,1 @@
-module.exports = require('./lib/xmlnode');
+module.exports = require('./lib/xmlnode.js');

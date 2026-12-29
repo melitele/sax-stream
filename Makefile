@@ -1,9 +1,15 @@
-all: lint test
+check: lint test
 
 lint:
-	./node_modules/.bin/jshint *.js lib test
+	./node_modules/.bin/biome ci
+
+format:
+	./node_modules/.bin/biome check --fix
 
 test:
-	./node_modules/.bin/mocha --require should --recursive
+	node --test $(TEST_OPTS)
 
-.PHONY: all lint test
+test-cov: TEST_OPTS := --experimental-test-coverage
+test-cov: test
+
+.PHONY: check format lint test test-cov
