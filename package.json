@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/melitele/sax-stream.git"
+    "url": "git+https://github.com/melitele/sax-stream.git"
   },
   "license": "MIT",
   "author": {
@@ -31,7 +31,7 @@
     "test": "make check"
   },
   "dependencies": {
-    "debug": "~2",
+    "debug": "~4",
     "sax": "~1"
   },
   "devDependencies": {
