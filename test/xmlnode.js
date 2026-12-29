@@ -1,21 +1,20 @@
-var fs = require('node:fs');
-var { describe, it } = require('node:test');
-var assert = require('node:assert/strict');
-
-var xmlnode = require('..');
-var memory = require('./memory.js');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, it } from 'node:test';
+import xmlnode from '../lib/xmlnode.js';
+import Memory from './memory.js';
 
 describe('xmlnode', () => {
   it('should parse a single empty node', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/one.xml`)
+    fs.createReadStream(`${import.meta.dirname}/one.xml`)
       .pipe(
         xmlnode({
           tag: 'ITEM'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 1);
         assert.deepEqual(result[0], {});
@@ -24,15 +23,15 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with text', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/two.xml`)
+    fs.createReadStream(`${import.meta.dirname}/two.xml`)
       .pipe(
         xmlnode({
           tag: 'ITEM'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 2);
         assert.ok('children' in result[0]);
@@ -45,16 +44,16 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with text in strict mode', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/two.xml`)
+    fs.createReadStream(`${import.meta.dirname}/two.xml`)
       .pipe(
         xmlnode({
           strict: true,
           tag: 'item'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 2);
         assert.ok('children' in result[0]);
@@ -67,27 +66,23 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes and attributes in lowercase mode', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/three.xml`)
+    fs.createReadStream(`${import.meta.dirname}/three.xml`)
       .pipe(
         xmlnode({
           lowercase: true,
           tag: 'item'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
-        var item;
-        var a;
-        var b;
-
         assert.equal(result.length, 1);
 
-        item = result[0];
+        const item = result[0];
 
-        a = item.children.a;
-        b = item.children.b;
+        const a = item.children.a;
+        const b = item.children.b;
 
         assert.equal(a.length, 3);
         assert.equal(typeof b, 'object');
@@ -99,28 +94,24 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with attributes when configured', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/three.xml`)
+    fs.createReadStream(`${import.meta.dirname}/three.xml`)
       .pipe(
         xmlnode({
           tag: 'ITEM'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
-        var item;
-        var a;
-        var b;
-
         assert.equal(result.length, 1);
-        item = result[0];
+        const item = result[0];
 
         assert.ok('children' in item);
         assert.ok(!('attribs' in item));
 
-        a = item.children.A;
-        b = item.children.B;
+        const a = item.children.A;
+        const b = item.children.B;
 
         assert.equal(a.length, 3);
         assert.equal(typeof b, 'object');
@@ -146,15 +137,15 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with cdata', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/four.xml`)
+    fs.createReadStream(`${import.meta.dirname}/four.xml`)
       .pipe(
         xmlnode({
           tag: 'ITEM'
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 2);
         assert.ok('children' in result[0]);
@@ -167,15 +158,15 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with multiple non-nested tags', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/five.xml`)
+    fs.createReadStream(`${import.meta.dirname}/five.xml`)
       .pipe(
         xmlnode({
           tag: ['ITEM', 'HEADER']
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 2);
         assert.ok('record' in result[0]);
@@ -194,15 +185,15 @@ describe('xmlnode', () => {
   });
 
   it('should parse nodes with multiple tags, ignoring a node while another tag is active', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/six.xml`)
+    fs.createReadStream(`${import.meta.dirname}/six.xml`)
       .pipe(
         xmlnode({
           tag: ['ITEM', 'SAMPLE']
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 3);
         assert.ok('record' in result[0]);
@@ -227,9 +218,9 @@ describe('xmlnode', () => {
   });
 
   it('should parse script elements', (_, done) => {
-    var result = [];
+    const result = [];
 
-    fs.createReadStream(`${__dirname}/page.html`)
+    fs.createReadStream(`${import.meta.dirname}/page.html`)
       .pipe(
         xmlnode({
           tag: 'SCRIPT',
@@ -238,7 +229,7 @@ describe('xmlnode', () => {
           noscript: true
         })
       )
-      .pipe(memory(result))
+      .pipe(new Memory(result))
       .on('finish', err => {
         assert.equal(result.length, 2);
         assert.equal(result[0].value, 'var z = 5;');

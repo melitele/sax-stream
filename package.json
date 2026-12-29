@@ -22,13 +22,13 @@
     "email": "melitele@furkot.com",
     "url": "https://melitele.me"
   },
-  "main": "index.js",
+  "type": "module",
+  "exports": "./lib/xmlnode.js",
   "files": [
-    "index.js",
     "lib"
   ],
   "scripts": {
-    "test": "make test"
+    "test": "make check"
   },
   "dependencies": {
     "debug": "~2",
