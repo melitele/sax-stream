@@ -1,4 +1,13 @@
 
+2.0.0 / 2026-12-31
+==================
+
+ * allow setting `maxBufferLength` option
+ * upgrade `sax` to ~2
+ * update github actions
+ * transition to ESM format
+ * use `biome` as a linter and formatter
+
 1.3.0 / 2018-11-15
 ==================
 
