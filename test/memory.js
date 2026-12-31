@@ -1,20 +1,13 @@
-var Writable = require('stream').Writable;
-var util = require('util');
+import { Writable } from 'node:stream';
 
-module.exports = Memory;
-
-function Memory (array) {
-  if (!(this instanceof Memory)) {
-    return new Memory(array);
+export default class Memory extends Writable {
+  constructor(array) {
+    super({ objectMode: true });
+    this.array = array;
   }
 
-  Writable.call(this, { objectMode : true });
-  this.array = array;
+  _write(item, _encoding, callback) {
+    this.array.push(item);
+    callback();
+  }
 }
-
-util.inherits(Memory, Writable);
-
-Memory.prototype._write = function (item, encoding, callback) {
-  this.array.push(item);
-  callback();
-};

@@ -1,231 +1,240 @@
-var fs = require('fs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, it } from 'node:test';
+import xmlnode from '../lib/xmlnode.js';
+import Memory from './memory.js';
 
-var xmlnode = require('..');
-var memory = require('./memory');
+describe('xmlnode', () => {
+  it('should parse a single empty node', (_, done) => {
+    const result = [];
 
-/*global describe, it */
-
-
-describe('xmlnode', function(){
-  it('should parse a single empty node', function(done){
-    var result = [];
-
-    fs.createReadStream(__dirname + '/one.xml')
-      .pipe(xmlnode({
-        tag: 'ITEM'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(1);
-        result[0].should.eql({});
+    fs.createReadStream(`${import.meta.dirname}/one.xml`)
+      .pipe(
+        xmlnode({
+          tag: 'ITEM'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 1);
+        assert.deepEqual(result[0], {});
         done(err);
       });
   });
 
-  it('should parse nodes with text', function(done){
-    var result = [];
+  it('should parse nodes with text', (_, done) => {
+    const result = [];
 
-    fs.createReadStream(__dirname + '/two.xml')
-      .pipe(xmlnode({
-        tag: 'ITEM'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(2);
-        result[0].should.have.property('children');
-        result[0].children.A.should.have.property('value', 'abc');
-        result[0].children.B.should.have.property('value', '15');
-        result[1].children.A.should.have.property('value', 'def');
-        result[1].children.B.should.have.property('value', '16');
+    fs.createReadStream(`${import.meta.dirname}/two.xml`)
+      .pipe(
+        xmlnode({
+          tag: 'ITEM'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 2);
+        assert.ok('children' in result[0]);
+        assert.equal(result[0].children.A.value, 'abc');
+        assert.equal(result[0].children.B.value, '15');
+        assert.equal(result[1].children.A.value, 'def');
+        assert.equal(result[1].children.B.value, '16');
         done(err);
       });
   });
 
-  it('should parse nodes with text in strict mode', function(done){
-    var result = [];
+  it('should parse nodes with text in strict mode', (_, done) => {
+    const result = [];
 
-    fs.createReadStream(__dirname + '/two.xml')
-      .pipe(xmlnode({
-        strict: true,
-        tag: 'item'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(2);
-        result[0].should.have.property('children');
-        result[0].children.a.should.have.property('value', 'abc');
-        result[0].children.b.should.have.property('value', '15');
-        result[1].children.a.should.have.property('value', 'def');
-        result[1].children.b.should.have.property('value', '16');
+    fs.createReadStream(`${import.meta.dirname}/two.xml`)
+      .pipe(
+        xmlnode({
+          strict: true,
+          tag: 'item'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 2);
+        assert.ok('children' in result[0]);
+        assert.equal(result[0].children.a.value, 'abc');
+        assert.equal(result[0].children.b.value, '15');
+        assert.equal(result[1].children.a.value, 'def');
+        assert.equal(result[1].children.b.value, '16');
         done(err);
       });
   });
 
-  it('should parse nodes and attributes in lowercase mode', function(done){
-    var result = [];
+  it('should parse nodes and attributes in lowercase mode', (_, done) => {
+    const result = [];
 
-    fs.createReadStream(__dirname + '/three.xml')
-      .pipe(xmlnode({
-        lowercase: true,
-        tag: 'item'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        var item, a, b;
+    fs.createReadStream(`${import.meta.dirname}/three.xml`)
+      .pipe(
+        xmlnode({
+          lowercase: true,
+          tag: 'item'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 1);
 
-        result.should.have.length(1);
+        const item = result[0];
 
-        item = result[0];
+        const a = item.children.a;
+        const b = item.children.b;
 
-        a = item.children.a;
-        b = item.children.b;
+        assert.equal(a.length, 3);
+        assert.equal(typeof b, 'object');
 
-        a.should.have.length(3);
-        b.should.be.type('object');
-
-        a[0].attribs.attr.should.eql('1');
-
-        done(err);
-      });
-  });
-
-  it('should parse nodes with attributes when configured', function(done){
-    var result = [];
-
-    fs.createReadStream(__dirname + '/three.xml')
-      .pipe(xmlnode({
-        tag: 'ITEM'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-
-        var item, a, b;
-
-        result.should.have.length(1);
-        item = result[0];
-
-        item.should.have.property('children');
-        item.should.not.have.property('attribs');
-
-        a = item.children.A;
-        b = item.children.B;
-
-        a.should.have.length(3);
-        b.should.be.type('object');
-
-        a[0].should.have.property('value', 'abc');
-        a[0].should.have.property('attribs');
-        a[0].attribs.ATTR.should.eql('1');
-
-        a[1].should.have.property('value', 'def');
-        a[1].should.have.property('attribs');
-        a[1].attribs.ATTR.should.eql('2');
-
-        a[2].should.have.property('value', 'ghi');
-        a[2].should.have.property('attribs');
-        a[2].attribs.ATTR.should.eql('3');
-
-        b.should.have.property('value', '15');
-        b.should.have.property('attribs');
-        b.attribs.ATTR.should.eql('4');
+        assert.equal(a[0].attribs.attr, '1');
 
         done(err);
       });
   });
 
-  it('should parse nodes with cdata', function(done){
-    var result = [];
+  it('should parse nodes with attributes when configured', (_, done) => {
+    const result = [];
 
-    fs.createReadStream(__dirname + '/four.xml')
-      .pipe(xmlnode({
-        tag: 'ITEM'
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(2);
-        result[0].should.have.property('children');
-        result[0].children.A.should.have.property('value', 'abc');
-        result[0].children.B.should.have.property('value', '15');
-        result[1].children.A.should.have.property('value', 'def');
-        result[1].children.B.should.have.property('value', '16');
-        done(err);
-      });
-  });
+    fs.createReadStream(`${import.meta.dirname}/three.xml`)
+      .pipe(
+        xmlnode({
+          tag: 'ITEM'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 1);
+        const item = result[0];
 
-  it('should parse nodes with multiple non-nested tags', function(done){
-    var result = [];
+        assert.ok('children' in item);
+        assert.ok(!('attribs' in item));
 
-    fs.createReadStream(__dirname + '/five.xml')
-      .pipe(xmlnode({
-        tag: ['ITEM', 'HEADER']
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(2);
-        result[0].should.have.property('record');
-        result[0].should.have.property('tag', 'HEADER');
-        result[0].record.should.have.property('children');
-        result[0].record.children.V.should.have.property('value', '1');
+        const a = item.children.A;
+        const b = item.children.B;
 
-        result[1].should.have.property('record');
-        result[1].should.have.property('tag', 'ITEM');
-        result[1].record.should.have.property('children');
-        result[1].record.children.A.should.have.property('value', 'abc');
-        result[1].record.children.B.should.have.property('value', '15');
+        assert.equal(a.length, 3);
+        assert.equal(typeof b, 'object');
 
-        done(err);
-      });
-  });
+        assert.equal(a[0].value, 'abc');
+        assert.ok('attribs' in a[0]);
+        assert.equal(a[0].attribs.ATTR, '1');
 
-  it('should parse nodes with multiple tags, ignoring a node while another tag is active', function(done){
-    var result = [];
+        assert.equal(a[1].value, 'def');
+        assert.ok('attribs' in a[1]);
+        assert.equal(a[1].attribs.ATTR, '2');
 
-    fs.createReadStream(__dirname + '/six.xml')
-      .pipe(xmlnode({
-        tag: ['ITEM', 'SAMPLE']
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(3);
-        result[0].should.have.property('record');
-        result[0].should.have.property('tag', 'ITEM');
-        result[0].record.should.have.property('children');
-        result[0].record.children.A.should.have.property('value', 'abc');
-        result[0].record.children.B.should.have.property('value', '15');
+        assert.equal(a[2].value, 'ghi');
+        assert.ok('attribs' in a[2]);
+        assert.equal(a[2].attribs.ATTR, '3');
 
-        result[1].should.have.property('record');
-        result[1].should.have.property('tag', 'ITEM');
-        result[1].record.should.have.property('children');
-        result[1].record.children.A.should.have.property('value', 'abc');
-        result[1].record.children.B.should.have.property('value', '15');
-
-        result[2].should.have.property('record');
-        result[2].should.have.property('tag', 'SAMPLE');
-        result[2].record.should.have.property('children');
-        result[2].record.children.C.should.have.property('value', '12');
+        assert.equal(b.value, '15');
+        assert.ok('attribs' in b);
+        assert.equal(b.attribs.ATTR, '4');
 
         done(err);
       });
   });
 
-  it('should parse script elements', function(done) {
-    var result = [];
+  it('should parse nodes with cdata', (_, done) => {
+    const result = [];
 
-    fs.createReadStream(__dirname + '/page.html')
-      .pipe(xmlnode({
-        tag: 'SCRIPT',
-        trim: true,
-        strict: false,
-        noscript: true
-      }))
-      .pipe(memory(result))
-      .on('finish', function(err) {
-        result.should.have.length(2);
-        result[0].should.have.property('value', 'var z = 5;');
-        result[1].should.have.property('value', 'z += 3;');
+    fs.createReadStream(`${import.meta.dirname}/four.xml`)
+      .pipe(
+        xmlnode({
+          tag: 'ITEM'
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 2);
+        assert.ok('children' in result[0]);
+        assert.equal(result[0].children.A.value, 'abc');
+        assert.equal(result[0].children.B.value, '15');
+        assert.equal(result[1].children.A.value, 'def');
+        assert.equal(result[1].children.B.value, '16');
         done(err);
       });
-
   });
 
+  it('should parse nodes with multiple non-nested tags', (_, done) => {
+    const result = [];
+
+    fs.createReadStream(`${import.meta.dirname}/five.xml`)
+      .pipe(
+        xmlnode({
+          tag: ['ITEM', 'HEADER']
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 2);
+        assert.ok('record' in result[0]);
+        assert.equal(result[0].tag, 'HEADER');
+        assert.ok('children' in result[0].record);
+        assert.equal(result[0].record.children.V.value, '1');
+
+        assert.ok('record' in result[1]);
+        assert.equal(result[1].tag, 'ITEM');
+        assert.ok('children' in result[1].record);
+        assert.equal(result[1].record.children.A.value, 'abc');
+        assert.equal(result[1].record.children.B.value, '15');
+
+        done(err);
+      });
+  });
+
+  it('should parse nodes with multiple tags, ignoring a node while another tag is active', (_, done) => {
+    const result = [];
+
+    fs.createReadStream(`${import.meta.dirname}/six.xml`)
+      .pipe(
+        xmlnode({
+          tag: ['ITEM', 'SAMPLE']
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 3);
+        assert.ok('record' in result[0]);
+        assert.equal(result[0].tag, 'ITEM');
+        assert.ok('children' in result[0].record);
+        assert.equal(result[0].record.children.A.value, 'abc');
+        assert.equal(result[0].record.children.B.value, '15');
+
+        assert.ok('record' in result[1]);
+        assert.equal(result[1].tag, 'ITEM');
+        assert.ok('children' in result[1].record);
+        assert.equal(result[1].record.children.A.value, 'abc');
+        assert.equal(result[1].record.children.B.value, '15');
+
+        assert.ok('record' in result[2]);
+        assert.equal(result[2].tag, 'SAMPLE');
+        assert.ok('children' in result[2].record);
+        assert.equal(result[2].record.children.C.value, '12');
+
+        done(err);
+      });
+  });
+
+  it('should parse script elements', (_, done) => {
+    const result = [];
+
+    fs.createReadStream(`${import.meta.dirname}/page.html`)
+      .pipe(
+        xmlnode({
+          tag: 'SCRIPT',
+          trim: true,
+          strict: false,
+          noscript: true
+        })
+      )
+      .pipe(new Memory(result))
+      .on('finish', err => {
+        assert.equal(result.length, 2);
+        assert.equal(result[0].value, 'var z = 5;');
+        assert.equal(result[1].value, 'z += 3;');
+        done(err);
+      });
+  });
 });
